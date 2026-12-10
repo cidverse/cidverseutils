@@ -1,8 +1,6 @@
 module github.com/cidverse/cidverseutils/containerruntime
 
-go 1.24.0
-
-toolchain go1.25.0
+go 1.26.0
 
 require (
 	github.com/cidverse/cidverseutils/ci v0.1.0
@@ -11,7 +9,7 @@ require (
 )
 
 require (
-	github.com/mattn/go-isatty v0.0.20 // indirect
+	github.com/mattn/go-isatty v0.0.24 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
-	golang.org/x/sys v0.41.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
