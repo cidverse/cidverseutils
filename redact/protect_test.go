@@ -1,6 +1,8 @@
 package redact
 
 import (
+	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,7 +13,7 @@ func TestPhraseAddition(t *testing.T) {
 
 	// protect phrase
 	ProtectPhrase("bXlzZWNyZXQ=")
-	assert.Equal(t, 3, globalRedactor.ProtectedPhraseCount()) // should contain the input text, the base64 decoded text, and the base64 encoded text
+	assert.Equal(t, 5, globalRedactor.ProtectedPhraseCount()) // input, base64 decoded, base64 encoded, hex lower / upper
 	//assert.Equal(t, "bXlzZWNyZXQ=", protectedPhrases[0])
 	//assert.Equal(t, "mysecret", protectedPhrases[1])
 	//assert.Equal(t, "YlhselpXTnlaWFE9", protectedPhrases[2])
@@ -48,4 +50,32 @@ func TestRedactionBase64Encoded(t *testing.T) {
 	// check redacted
 	out := Redact("test mysecret test")
 	assert.Equal(t, "test [MASKED] test", out)
+}
+
+func TestProtectPhraseHex(t *testing.T) {
+	r := NewRedactor(nil)
+	r.ProtectPhrase("hunter2")
+
+	assert.Equal(t, "x [MASKED]0a", r.Redact("x 68756e74657232"+"0a"))
+	assert.Equal(t, "x [MASKED]", r.Redact("x 68756E74657232"))
+}
+
+func TestRedactorConcurrent(t *testing.T) {
+	r := NewRedactor(nil)
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		i := i
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			r.ProtectPhrase(fmt.Sprintf("secret-%d", i))
+		}()
+		go func() {
+			defer wg.Done()
+			_ = r.Redact("log line with secret-1")
+		}()
+	}
+	wg.Wait()
+
+	assert.Equal(t, "[MASKED]", r.Redact("secret-19"))
 }
